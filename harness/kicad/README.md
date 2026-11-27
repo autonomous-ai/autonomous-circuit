@@ -39,26 +39,21 @@ Then ⌘N in the app → KiCad → a folder → a prompt. `AGENTS.md` and the sk
 edit is live in the next session; after editing `viewer.sh` kill the viewer process and the daemon
 respawns it; after editing `harness.json`, `harness dsh remove autonomous/kicad` and install again.
 
-The engine is **`codex`** with `agent.args` = GPT-6.1 Sol at high effort for the Harness entry
-agent. In a new project, that agent dispatches the board prompt to an Astra lead and Sol workers
-through `kicadpy.parallel_tile` (below). The manifest also supplies **`-c approval_policy=never -c
-sandbox_mode=danger-full-access`**, so a KiCad harness runs unsandboxed and never asks, whatever the
-person picked in New Harness — the pipeline (kicad-cli, pcbnew, the supplier's catalog, Freerouting)
-does not survive codex's `workspace-write` sandbox (a DRC sat in an uninterruptible exit for two hours,
-2026-09-21). Measured on codex 0.155: the `-c` overrides coexist with every flag the daemon adds; the
-`--dangerously-bypass-approvals-and-sandbox` flag cannot go in `args` (it refuses to appear twice or
-beside `--approve-for-me`). One exception: the daemon's "auto" mode adds `--approve-for-me`, which
-wins over the overrides and keeps the sandbox — pick "full" or "ask", never "auto". The claude manifest differs in two lines (`"engine": "claude"`,
-`CIRCUIT_SKILLS_DIR` → `${workspace}/.claude/skills`) and no `args`. **The Grok arm is the sibling
-tile [`../kicad-grok`](../kicad-grok/README.md)** (`autonomous/kicad-grok`, engine `grok`, Grok 4.7):
-symlinks to this folder's `AGENTS.md`, `skills`, `template` and `toolchain`, its own manifest, and
-`init-workspace.sh` writes the Stop hook as `.grok/hooks/kicad.json` for it. `toolchain/doctor.sh`
-reads the manifest's engine and checks that CLI (claude, codex or grok). The store wrapper (`store/agents/kicad` in openharness) pins a commit of this repository and
-points at `upstream/harness/kicad/…`, the way Copper's does.
+The engine is **`claude`** with `agent.args` = Claude Opus 5.5 at high effort for the Harness entry
+agent (since 2026-11-27; it was codex/GPT-6.1 Sol, and the `kicad-claude` and `kicad-grok` sibling
+tiles are folded in through `formerly`). In a new project, that agent dispatches the board prompt to
+the team through `kicadpy.parallel_tile` (below). Workspace init copies [`team-models.json`](team-models.json)
+into a new project's `.circuit/`, so the team is all Claude: Opus lead, testers and case builder,
+Sonnet board/firmware builders and case docs, Fable advisor. Edit the project's copy to change it; a
+`gpt-*` model still runs on codex, and a project with no file keeps the pipeline's codex defaults. Pick "full" in New Harness: the pipeline (kicad-cli, pcbnew, the
+supplier's catalog, Freerouting) must run unsandboxed. The codex Stop/Interrupt `kicadpy.autofinish`
+hooks are not wired for the Claude entry agent yet. `toolchain/doctor.sh` reads the manifest's engine
+and checks that CLI. The store wrapper (`store/agents/kicad` in openharness) pins a commit of this
+repository and points at `upstream/harness/kicad/…`, the way Copper's does.
 
-## New Codex project: one prompt starts the team
+## New project: one prompt starts the team
 
-Harness's workspace init writes `.circuit/team-auto` only for a new Codex KiCad project. The
+Harness's workspace init writes `.circuit/team-auto` for every new KiCad project. The
 person opens KiCad, chooses a folder, and sends a board prompt. The entry agent saves the exact
 run brief, viewer-owned `prompts/original.md` and `prompts/current.md`, and referenced image files
 in `prompts/`, then runs
@@ -84,7 +79,7 @@ with its findings; the agent does not silently switch to a single-agent build.
 
 The marker is never inserted into an existing project, including one with an active session.
 Saved Harness sessions retain their launch snapshot; use a **new project/session** to get this
-path. The Claude and Grok sibling tiles keep their own single-agent workflow. This is an
+path. This is an
 experimental team workflow: a candidate-ready result still requires physical validation.
 
 ## Codex auto-finish for existing single-agent projects

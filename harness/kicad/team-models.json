@@ -1,0 +1,9 @@
+{
+  "lead": "claude-opus-5-5",
+  "tester": "claude-opus-5-5",
+  "integrationTester": "claude-opus-5-5",
+  "advisor": "claude-fable-5-1",
+  "builders": {"board": "claude-sonnet-5-5", "firmware": "claude-sonnet-5-5", "case": "claude-opus-5-5"},
+  "testers": {"board": "claude-opus-5-5", "firmware": "claude-opus-5-5", "case": "claude-opus-5-5"},
+  "caseDocs": "claude-sonnet-5-5"
+}
